@@ -326,7 +326,7 @@ const relabels = [];
 window.addEventListener('sprache', () => { for (const f of relabels) f(); needsRender = true; });
 
 /* ---------------------------------------------------------------
-   Sammlung: sechs Säle, zweiundfünfzig Bilder (eins davon eine Web-App), zehn Skulpturen
+   Sammlung: sechs Säle, zweiundfünfzig Bilder (eins davon eine Web-App), zwölf Skulpturen
 --------------------------------------------------------------- */
 const ROOM_W = 16;   // Breite (X) je Saal
 const ROOM_D = 14;   // Tiefe (Z)
@@ -522,7 +522,7 @@ const DIVIDER_PAINTINGS = {
   ],
 };
 
-// Skulpturen in Saal I, III, IV und VI. Position in Saalkoordinaten (x, z);
+// Skulpturen in Saal I, II, III, IV und VI. Position in Saalkoordinaten (x, z);
 // height = Höhe der Figur in Metern, plinth = Sockel [Breite, Höhe, Tiefe],
 // turnSecs = Dauer einer Umdrehung auf dem Drehteller. flip dreht Schild und
 // Strahler zur Rückwand, wenn man den Saal von dort betritt; stone färbt den Scan als Stein,
@@ -556,6 +556,12 @@ const SCULPTURES = [
   // Original 11 cm hoch — hier zwölffach vergrößert, also 1,33 m
   { room: 5, x: 8, z: 7, title: 'Venus von Willendorf · zwölffach vergrößert', artist: 'Gravettien, Niederösterreich, um 27 500 v. Chr.',
     url: 'models/venus.glb', height: 1.332, plinth: [1.3, 0.7, 1.3], marble: true, stone: 0xc9a77e, rotY: 0, flip: true, light: 35, turnSecs: 45 },
+  // Königin Esther (Ernst Fuchs) auf der Dachterrasse links und rechts der Wendeltreppe (Mitte x 8, z 7 in Saal II),
+  // in weißem und schwarzem Marmor, beide zur Treppe gewandt. Prozedural gebaut (build → makeEsther), ca. 3 m hoch.
+  { room: 1, x: 1.6, z: 7, title: 'Königin Esther (weiß)', artist: 'Nach Ernst Fuchs',
+    build: makeEsther, variant: 'white', height: 3.0, plinth: [1.5, 0.45, 1.5], rotY: Math.PI, turn: -Math.PI / 2, roof: true },
+  { room: 1, x: 14.4, z: 7, title: 'Königin Esther (schwarz)', artist: 'Nach Ernst Fuchs',
+    build: makeEsther, variant: 'black', height: 3.0, plinth: [1.5, 0.45, 1.5], rotY: Math.PI, turn: Math.PI / 2, roof: true },
   // in den Grabkammern der Giza-Pyramiden (Kammermitte in Weltkoordinaten: Cheops x −14, z 165; Chephren x −54, z 149;
   // room 1 beginnt bei x 16), etwas zur Rückwand gerückt, zum Gang gewandt — ohne Zigarette und Sonnenbrille
   { room: 1, x: -30, z: 166.5, title: 'Goldmaske des Tutanchamun · dreifach vergrößert', artist: 'Ägypten, 18. Dynastie, um 1323 v. Chr.',
@@ -628,6 +634,8 @@ const ABOUT_ARTISTS = {
     "Paul Klee (1879–1940) wurde bei Bern geboren und war Maler, Grafiker und Musiker. Er lehrte von 1921 bis 1931 am Bauhaus und schuf rund 10 000 Werke, oft kleinformatig, poetisch und voller Humor. Die Nationalsozialisten diffamierten seine Kunst als „entartet“; er kehrte 1933 in die Schweiz zurück.",
   "Michelangelo Buonarroti":
     "Michelangelo Buonarroti (1475–1564) war Bildhauer, Maler, Architekt und Dichter der italienischen Renaissance. Er arbeitete für die Medici in Florenz und für mehrere Päpste in Rom, wo er die Decke und die Altarwand der Sixtinischen Kapelle ausmalte und die Kuppel des Petersdoms entwarf. Schon zu Lebzeiten nannte man ihn „il Divino“, den Göttlichen.",
+  "Nach Ernst Fuchs":
+    "Ernst Fuchs (1930–2015) wurde in Wien geboren und war einer der Gründer der Wiener Schule des Phantastischen Realismus, zusammen mit Arik Brauer, Rudolf Hausner, Wolfgang Hutter und Anton Lehmden. Er malte, zeichnete, schuf Skulpturen, Architektur und Bühnenbilder und verband Altmeistertechnik mit Mythos, Bibel und Traumbildern. In Wien-Hütteldorf lebte und arbeitete er in der von Otto Wagner erbauten Villa, die er mit eigenen Werken ausstattete.",
   "Interaktive Web-App":
     "Eine Web-App ist ein Programm, das ohne Installation im Browser läuft: Seite, Gestaltung und Programmcode stecken hier in einer einzigen HTML-Datei, die über GitHub Pages ausgeliefert wird. Bild und Ton entstehen erst im Gerät des Betrachters — mit Web Audio, WebGL und WebGPU. Wer will, kann sie auch wie eine App auf dem Startbildschirm installieren.",
   "Vierfarb-Sprayschablone":
@@ -766,6 +774,10 @@ const ABOUT_WORKS = {
     "Für jeden Punkt c der Zahlenebene wird z → z² + c immer wieder berechnet: Bleibt z begrenzt, gehört c zur Mandelbrot-Menge, sonst bestimmt die Geschwindigkeit des Entweichens die Farbe. Dieses Bild wird nicht geladen, sondern von der Grafikkarte live gerechnet, mit Licht und Schatten wie ein Relief. In der Nahansicht kann man rund 10²³-fach hineinzoomen — immer neue Spiralen und kleine Kopien der ganzen Menge tauchen auf.",
   "Der Traum|Henri Rousseau, 1910":
     "Eine nackte Frau liegt auf einem roten Sofa mitten in einem dichten Dschungel, zwischen Löwen, Vögeln, einem Elefanten und einem Flöte spielenden Schlangenbeschwörer. Rousseau erklärte, die Frau träume, sie sei in den Urwald versetzt worden. Es ist sein letztes großes Bild, gemalt im Jahr seines Todes, und hängt im Museum of Modern Art in New York.",
+  "Königin Esther (weiß)|Nach Ernst Fuchs":
+    "Esther ist die jüdische Königin des Persischen Reichs aus dem Buch Esther der Bibel, die ihr Volk vor der Vernichtung rettete; das Purimfest erinnert daran. Die Figur nach Ernst Fuchs trägt einen Helm aus goldenen Locken mit hohem Kamm, hält eine goldene Rose und hat eine goldene Schlange um den Arm gewunden. Hier steht sie in weißem Marmor links und rechts der Wendeltreppe, rund drei Meter hoch. Das Modell ist kein Scan: Es wird im Browser aus Formen berechnet, nach Fotos der Skulptur an der Fuchs-Villa in Wien (Vorder- und Seitenansicht) — eine freie Annäherung, keine Kopie des Originals.",
+  "Königin Esther (schwarz)|Nach Ernst Fuchs":
+    "Esther ist die jüdische Königin des Persischen Reichs aus dem Buch Esther der Bibel, die ihr Volk vor der Vernichtung rettete; das Purimfest erinnert daran. Die Figur nach Ernst Fuchs trägt einen Helm aus goldenen Locken mit hohem Kamm, hält eine goldene Rose und hat eine goldene Schlange um den Arm gewunden. Hier steht sie in schwarzem Marmor mit hellen Adern links und rechts der Wendeltreppe, rund drei Meter hoch. Das Modell ist kein Scan: Es wird im Browser aus Formen berechnet, nach Fotos der Skulptur an der Fuchs-Villa in Wien (Vorder- und Seitenansicht) — eine freie Annäherung, keine Kopie des Originals.",
   "LichtOrgel|Interaktive Web-App, 2026":
     "Eine psychedelische Lichtorgel wie in den Diskotheken der Siebzigerjahre, nur im Browser: Sie zerlegt den Klang in zehn Frequenzbänder und lässt 14 Effekte darauf tanzen, von Plasma und Tunnel bis zu Mandelbrot- und Julia-Fraktalen, die die Grafikkarte live berechnet. Den Ton liefern selbst erzeugte Synthesizer-Loops, das Mikrofon, eigene Musik oder Internetradio. In der Nahansicht läuft die Seite selbst auf der Leinwand; „Zurück“ beendet sie.",
   "Maria|Vierfarb-Sprayschablone, 2026":
@@ -2449,6 +2461,469 @@ function makeFaceLamp({ pos, target, intensity }) {
   return g;
 }
 
+/* ---------------------------------------------------------------
+   Königin Esther von Ernst Fuchs — prozedurales Modell, aus dem Visualizer in ../FuchsVilla übernommen
+   (dort mit r1xx-three.js und Hunderten Einzelmeshes). Hier wird einmal gebaut und je Material zu einem
+   Mesh verschmolzen; die rund 5 500 Goldlocken sind eine einzige InstancedMesh. Weiß und Schwarz teilen
+   sich alle Geometrien bis auf die Vertexfarbe des Marmors (`color` bzw. `colorB`).
+   Maße in Metern, Füße bei y = 0, Gesicht nach +Z, Gesamthöhe mit Kamm ≈ 3,7 m (buildSculpture skaliert).
+--------------------------------------------------------------- */
+let estherData = null;
+function buildEstherData() {
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const P = { W: [], G: [], P: [], L: [] }; // Geometrien je Material: Marmor, Gold, Perlmutt, Ritzlinien
+  const curlMats = [];                      // eine Matrix je Goldlocke
+
+  /* Marmor-Rauschen: weiße Fassung (`color`) und schwarzer Marmor mit hellen Adern (`colorB`) */
+  const hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+  const vnoise = (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const s = (t) => t * t * (3 - 2 * t), fx = s(x - xi), fy = s(y - yi), fz = s(z - zi);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(hash(xi, yi, zi), hash(xi + 1, yi, zi), fx), l(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), fx), fy),
+      l(l(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), fx), l(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), fx), fy), fz);
+  };
+  const fbm = (x, y, z) => { let s = 0, a = 0.5; for (let i = 0; i < 4; i++) { s += a * vnoise(x, y, z); x *= 2; y *= 2; z *= 2; a *= 0.5; } return s; };
+  function marbleize(geo) {
+    const p = geo.attributes.position, c = new Float32Array(p.count * 3), b = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const f = fbm(x * 2.2, y * 2.2, z * 2.2);
+      const v = Math.pow(1 - Math.abs(Math.sin(y * 2.5 + x * 1.2 + f * 7)), 14);
+      const s = 0.86 - 0.035 * f - 0.01 * v;
+      c[i * 3] = s; c[i * 3 + 1] = s * 0.945; c[i * 3 + 2] = s * 0.74;
+      const k = 0.006 + 0.008 * f + 0.05 * v; // fast schwarz, nur ganz feine Adern
+      b[i * 3] = k; b[i * 3 + 1] = k; b[i * 3 + 2] = k * 1.06;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    geo.setAttribute('colorB', new THREE.BufferAttribute(b, 3));
+  }
+  const W = (geo) => { marbleize(geo); P.W.push(geo); };
+  const G = (geo) => { P.G.push(geo); };
+  const Pearl = (geo) => { P.P.push(geo); };
+
+  function ellipsoid(cx, cy, cz, rx, ry, rz, opts = {}) {
+    const g = new THREE.SphereGeometry(1, opts.w || 40, opts.h || 28);
+    g.applyMatrix4(new THREE.Matrix4().makeScale(rx, ry, rz));
+    g.applyMatrix4(new THREE.Matrix4().makeTranslation(cx, cy, cz));
+    return g;
+  }
+  const xform = (geo, M) => { geo.applyMatrix4(M); return geo; };
+
+  /* variabler Röhrenquerschnitt entlang einer Kurve */
+  function tubeGeo(pts, radii, seg = 48, rad = 18) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => V3(...p)), false, 'catmullrom', 0.5);
+    const rc = new THREE.CatmullRomCurve3(radii.map((r) => V3(r, 0, 0)), false, 'catmullrom', 0.5);
+    const fr = curve.computeFrenetFrames(seg, false);
+    const pos = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, Pt = curve.getPointAt(t), r = Math.max(0.004, rc.getPoint(t).x);
+      for (let j = 0; j < rad; j++) {
+        const a = j / rad * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
+        pos.push(Pt.x + r * (cs * fr.normals[i].x + sn * fr.binormals[i].x),
+          Pt.y + r * (cs * fr.normals[i].y + sn * fr.binormals[i].y),
+          Pt.z + r * (cs * fr.normals[i].z + sn * fr.binormals[i].z));
+      }
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) {
+      const a = i * rad + j, b = i * rad + (j + 1) % rad, c = (i + 1) * rad + j, d = (i + 1) * rad + (j + 1) % rad;
+      idx.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return { geo: g, curve, frames: fr, radiusAt: (t) => rc.getPoint(t).x };
+  }
+  /* Röhre inkl. Endkugeln; kind 'W' Marmor, 'G' Gold */
+  function tube(pts, radii, kind, opts = {}) {
+    const t = tubeGeo(pts, radii, opts.seg, opts.rad);
+    (kind === 'W' ? W : G)(t.geo);
+    if (!opts.noCaps) {
+      const add = (p, r) => (kind === 'W' ? W : G)(ellipsoid(p[0], p[1], p[2], r, r, r, { w: 16, h: 12 }));
+      add(pts[0], radii[0]); add(pts[pts.length - 1], radii[radii.length - 1]);
+    }
+    return t;
+  }
+  /* Torso: elliptische Ringe [y, rx, rz, z-Versatz] */
+  function loft(profile, rings = 90, seg = 64) {
+    const A = new THREE.CatmullRomCurve3(profile.map((p) => V3(p[0], p[1], p[2])), false, 'catmullrom', 0.5);
+    const B = new THREE.CatmullRomCurve3(profile.map((p) => V3(p[3], 0, 0)), false, 'catmullrom', 0.5);
+    const pos = [], idx = [];
+    for (let i = 0; i <= rings; i++) {
+      const t = i / rings, a = A.getPoint(t), cz = B.getPoint(t).x;
+      for (let j = 0; j < seg; j++) {
+        const th = j / seg * Math.PI * 2;
+        pos.push(a.y * Math.cos(th), a.x, cz + a.z * Math.sin(th));
+      }
+    }
+    for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+      const a = i * seg + j, b = i * seg + (j + 1) % seg, c = (i + 1) * seg + j, d = (i + 1) * seg + (j + 1) % seg;
+      idx.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+
+  const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = rng(11);
+
+  /* Goldlocken: nur die Matrizen; der Kopfversatz kommt am Ende (PY, headM) */
+  const PY = 3.0;
+  const headM = new THREE.Matrix4().makeTranslation(0, PY - 0.11, 0.06)
+    .multiply(new THREE.Matrix4().makeRotationX(-0.13)).multiply(new THREE.Matrix4().makeTranslation(0, -PY, 0));
+  function curls(list) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    let mean = 0;
+    const mats = list.map((c) => {
+      e.set(R() * 6.28, R() * 6.28, R() * 6.28); q.setFromEuler(e);
+      m.compose(c.p, q, V3(c.r * (c.sx || 1), c.r * (c.sy || 0.8), c.r * (c.sz || 1.25)));
+      mean += c.p.y;
+      return m.clone();
+    });
+    // wie im Original: was im Mittel über y = 3 liegt, gehört zum Kopf
+    const head = mean / list.length > PY;
+    for (const mm of mats) curlMats.push(head ? mm.premultiply(headM) : mm);
+  }
+  function leafGeo(L, Wd, bend) { // gebogenes Blatt entlang +z
+    const g = new THREE.SphereGeometry(1, 14, 10);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i) * Wd, y = p.getY(i) * 0.012, z = p.getZ(i) * L;
+      y += bend * z * z;
+      x *= 1 + 0.4 * Math.sin(z * 45); y += 0.012 * Math.sin(z * 40 + x * 30);
+      p.setXYZ(i, x, y, z + L);
+    }
+    g.computeVertexNormals(); return g;
+  }
+
+  /* ---------- Torso ---------- */
+  W(loft([
+    [3.04, .085, .085, 0], [2.94, .10, .10, 0], [2.84, .19, .13, 0], [2.70, .38, .20, -.02],
+    [2.55, .44, .26, -.03], [2.38, .47, .30, -.02], [2.15, .48, .33, 0], [2.0, .50, .40, .03],
+    [1.82, .57, .50, .0], [1.60, .61, .52, -.08], [1.40, .58, .45, -.12], [1.22, .46, .34, -.08],
+  ], 110, 72));
+  for (const s of [-1, 1]) {
+    W(ellipsoid(s * .40, 1.75, .0, .2, .26, .3));                         // Hüftpolster
+    W(ellipsoid(s * .26, 1.42, -.42, .33, .54, .34, { w: 56, h: 40 }));   // gewaltiges Gesäß
+    W(ellipsoid(s * .21, 2.38, .38, .25, .27, .33, { w: 56, h: 40 }));    // Brüste
+    W(ellipsoid(s * .20, 2.52, .28, .22, .2, .22));                       // Brustansatz
+    W(ellipsoid(s * .47, 2.64, 0, .18, .17, .17));                        // Schulter
+  }
+  W(ellipsoid(0, 2.80, -.02, .26, .1, .15));
+
+  /* ---------- Faltenlinien (ohne Muskelzeichnung) ---------- */
+  const groove = (pts, r = .0055) => P.L.push(tubeGeo(pts, pts.map(() => r), Math.max(20, pts.length * 5), 6).geo);
+  /* ---------- Beine ---------- */
+  for (const s of [-1, 1]) {
+    tube([[s * .22, 1.42, -.10], [s * .21, 1.05, -.06], [s * .20, .72, .0], [s * .18, .42, -.03], [s * .17, .12, -.02]],
+      [.43, .33, .22, .17, .082], 'W', { seg: 60, rad: 26 });
+    W(ellipsoid(s * .20, .72, .19, .08, .07, .035, { w: 20, h: 14 }));   // Kniescheibe
+    W(ellipsoid(s * .18, .48, -.10, .12, .2, .11));                      // Wade
+    { // Gesäßfalte
+      const pts = [];
+      for (let i = 0; i <= 30; i++) {
+        const u = i / 30, x = s * (.03 + .50 * u), dx = x - s * .26, y = 1.14 + .07 * Math.sin(Math.PI * u);
+        const k = Math.max(0, 1 - (dx / .33) ** 2 - ((y - 1.42) / .54) ** 2); pts.push([x, y, -.42 - .34 * Math.sqrt(k) - .004]);
+      }
+      groove(pts, .004);
+    }
+    // Fuß mit Zehen und Perlmuttnägeln
+    W(ellipsoid(s * .17, .06, .09, .085, .055, .20));
+    W(ellipsoid(s * .17, .09, -.03, .07, .08, .08));
+    for (let k = 0; k < 5; k++) {
+      W(ellipsoid(s * .17 + (k - 2) * .033, .034, .275 - Math.abs(k - 2) * .014, .019, .019, .03, { w: 12, h: 8 }));
+      Pearl(ellipsoid(s * .17 + (k - 2) * .033, .04, .30 - Math.abs(k - 2) * .014, .011, .007, .012, { w: 8, h: 6 }));
+    }
+  }
+
+  /* ---------- Hals & Kopf (Gesichtszüge als weiche Gauß-Wölbungen) ---------- */
+  tube([[0, 2.84, 0], [0, 2.97, .01], [0, 3.07, .02]], [.105, .085, .08], 'W');
+  (function () {
+    const g = new THREE.SphereGeometry(1, 150, 110), p = g.attributes.position;
+    const CY = 3.12, CZ = .01, RX = .185, RY = .215, RZ = .19;
+    const G2 = (x, y, cx, cy, sx, sy, a) => a * Math.exp(-((x - cx) * (x - cx) / (2 * sx * sx) + (y - cy) * (y - cy) / (2 * sy * sy)));
+    const ink = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < 0) { const k = 1 + 0.22 * y; x *= k; z *= 1 + 0.08 * y; }
+      if (y < -.55 && z > 0) z += .05 * (-y - .55);
+      if (y > .3) x *= 1 - .05 * (y - .3);
+      let X = x * RX, Y = CY + y * RY, Z = CZ + z * RZ, d = 0, k = 0;
+      if (Z > CZ + .02) {
+        const ax = Math.abs(X);
+        d += G2(ax, Y, .075, 3.172, .034, .014, .011);
+        d += G2(ax, Y, .075, 3.145, .036, .005, -.0065);
+        d += G2(ax, Y, .075, 3.126, .030, .010, .005);
+        d += G2(ax, Y, .078, 3.222, .052, .012, .008);
+        d += G2(ax, Y, .040, 3.185, .030, .030, -.004);
+        d += G2(X, Y, 0, 3.115, .015, .048, .013);
+        d += G2(X, Y, 0, 3.064, .026, .020, .023);
+        d += G2(ax, Y, .031, 3.056, .014, .013, .011);
+        d += G2(ax, Y, .092, 3.040, .048, .042, .017);
+        d += G2(X, Y, 0, 3.030, .008, .011, -.003);
+        d += G2(X, Y, 0, 3.013, .033, .0095, .009);
+        d += G2(X, Y, 0, 2.983, .031, .012, .011);
+        d += G2(X, Y, 0, 2.997, .036, .0035, -.006);
+        d += G2(X, Y, 0, 2.945, .036, .024, .012);
+        d += G2(ax, Y, .062, 3.012, .012, .03, -.004);
+        const u = (ax - .075) / .04, ys = 3.143 + .012 * u * u;
+        if (Math.abs(u) < 1.3) k = Math.max(k, G2(ax, Y, .075, ys, .034, .0022, 1));
+        k = Math.max(k, G2(X, Y, 0, 2.997, .034, .0022, 1));
+        k = Math.max(k, G2(ax, Y, .017, 3.047, .007, .004, 1));
+      }
+      const dx = X, dy = Y - CY, dz = Z - CZ, l = Math.hypot(dx, dy, dz);
+      d *= 1.3; p.setXYZ(i, X + dx / l * d, Y + dy / l * d, Z + dz / l * d);
+      ink[i] = k;
+    }
+    g.computeVertexNormals();
+    marbleize(g);
+    for (const name of ['color', 'colorB']) { // Lidspalte, Mund und Nasenlöcher dunkler (im schwarzen Marmor heller)
+      const c = g.attributes[name], gain = name === 'color' ? -0.6 : 3;
+      for (let i = 0; i < c.count; i++) {
+        const f = 1 + gain * Math.min(1, ink[i]);
+        c.setXYZ(i, c.getX(i) * f, c.getY(i) * f, c.getZ(i) * f);
+      }
+    }
+    P.W.push(g);
+  })();
+  for (const s of [-1, 1]) W(ellipsoid(s * .185, 3.12, -.02, .022, .05, .03, { w: 14, h: 10 })); // Ohren
+
+  /* ---------- Arme ---------- */
+  const armL = [[-.50, 2.64, 0], [-.82, 2.40, .06], [-.98, 2.05, .06], [-1.07, 1.72, .08]];
+  const armR = [[.50, 2.64, 0], [.82, 2.50, .0], [1.00, 2.30, -.04], [1.14, 2.12, -.02]];
+  const armRad = [.16, .145, .11, .062];
+  const aL = tube(armL, armRad, 'W', { seg: 50, rad: 22 });
+  tube(armR, armRad, 'W', { seg: 50, rad: 22 });
+  W(ellipsoid(-.78, 2.42, .05, .12, .15, .12)); W(ellipsoid(.78, 2.52, 0, .12, .15, .12));
+  W(ellipsoid(-.95, 2.12, .05, .10, .14, .10)); W(ellipsoid(.98, 2.33, -.03, .10, .14, .10));
+
+  function hand(wrist, dir, roll = 0, curl = 1) {
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
+    const qr = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), roll);
+    const M = new THREE.Matrix4().compose(wrist, q.multiply(qr), V3(1, 1, 1));
+    W(xform(ellipsoid(0, .07, 0, .062, .078, .028), M));
+    W(xform(ellipsoid(.05, .04, .0, .025, .04, .022), M));
+    const lens = [.11, .135, .125, .095];
+    for (let f = 0; f < 4; f++) {
+      const x = -.042 + f * .028, L = lens[f];
+      const pts = [[x, .12, 0], [x * 1.1, .12 + L * .45, .02 * curl], [x * 1.2, .12 + L * .8, .045 * curl], [x * 1.25, .12 + L, .06 * curl]];
+      W(xform(tubeGeo(pts, [.017, .0155, .0135, .011], 12, 8).geo, M));
+      W(xform(ellipsoid(x * 1.25, .12 + L, .06 * curl, .011, .011, .011, { w: 8, h: 6 }), M));
+      Pearl(xform(ellipsoid(x * 1.25, .12 + L - .004, .06 * curl + .007, .0085, .011, .003, { w: 8, h: 6 }), M));
+    }
+    const t = tubeGeo([[.058, .04, 0], [.098, .10, .035], [.112, .16, .06 * curl]], [.021, .017, .013], 10, 8);
+    W(xform(t.geo, M));
+    W(xform(ellipsoid(.112, .16, .06 * curl, .013, .013, .013, { w: 8, h: 6 }), M));
+    Pearl(xform(ellipsoid(.112, .165, .067 * curl, .009, .011, .003, { w: 8, h: 6 }), M));
+  }
+  hand(V3(...armL[3]), V3(-.35, -.9, .15), 0.2, 1);
+  const dirR = V3(.75, -.45, .35);
+  hand(V3(...armR[3]), dirR, -0.4, 1.6);
+
+  for (const [Pt, dir] of [[armL[3], V3(.3, .9, -.1)], [armR[3], V3(-.6, .8, 0)]]) { // goldene Armreife
+    const g = new THREE.TorusGeometry(.078, .016, 10, 28);
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), dir.normalize());
+    g.applyMatrix4(new THREE.Matrix4().compose(V3(Pt[0], Pt[1], Pt[2]).add(dir.clone().multiplyScalar(-.03)), q, V3(1, 1, 1)));
+    G(g);
+  }
+  (function () { // Schlange um den linken Arm
+    const pts = [], radii = [], N = 70, turns = 3.6;
+    for (let i = 0; i <= N; i++) {
+      const t = 0.1 + 0.82 * i / N, Pt = aL.curve.getPointAt(t);
+      const k = Math.min(Math.floor(t * 50), 50), n = aL.frames.normals[k], b = aL.frames.binormals[k];
+      const a = i / N * turns * Math.PI * 2, r = aL.radiusAt(t) + 0.02;
+      pts.push([Pt.x + r * (Math.cos(a) * n.x + Math.sin(a) * b.x), Pt.y + r * (Math.cos(a) * n.y + Math.sin(a) * b.y), Pt.z + r * (Math.cos(a) * n.z + Math.sin(a) * b.z)]);
+      radii.push(0.008 + 0.024 * Math.sin(Math.PI * Math.min(1, i / N * 1.15)) * 0.9 + 0.006 * i / N);
+    }
+    tube(pts, radii, 'G', { seg: 200, rad: 10 });
+    const hp = pts[pts.length - 1];
+    G(ellipsoid(hp[0], hp[1], hp[2], .034, .026, .04, { w: 16, h: 12 }));
+    for (const sx of [-1, 1]) G(ellipsoid(hp[0] + sx * .016, hp[1] + .014, hp[2] + .025, .007, .007, .007, { w: 8, h: 6 }));
+  })();
+
+  (function () { // goldene Rose in der rechten Hand
+    const wr = V3(...armR[3]), d = dirR.clone().normalize();
+    const F = wr.clone().add(d.clone().multiplyScalar(.2)).add(V3(.03, .12, .05));
+    const stem = tube([[F.x - .2, F.y - .36, F.z - .03], [F.x - .09, F.y - .17, F.z - .01], [F.x - .02, F.y - .05, F.z]], [.011, .011, .013], 'G');
+    const layers = [[5, .2, .6, .022], [7, .55, .8, .03], [9, .85, 1.0, .04], [10, 1.15, 1.15, .052]];
+    layers.forEach(([n, tilt, sz, rad], li) => {
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + li * .5;
+        const g = new THREE.SphereGeometry(1, 14, 10);
+        g.applyMatrix4(new THREE.Matrix4().makeScale(.032 * sz, .052 * sz, .010));
+        g.applyMatrix4(new THREE.Matrix4().makeTranslation(0, .05 * sz, 0));
+        g.applyMatrix4(new THREE.Matrix4().makeRotationZ(tilt));
+        g.applyMatrix4(new THREE.Matrix4().makeTranslation(rad * .4, li * -.008, 0));
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, 0));
+        g.applyMatrix4(new THREE.Matrix4().compose(F, q, V3(1, 1, 1)));
+        G(g);
+      }
+    });
+    G(ellipsoid(F.x, F.y + .03, F.z, .025, .03, .025, { w: 12, h: 10 }));
+    for (let i = 0; i < 5; i++) {
+      const g = leafGeo(.07, .016, .9);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationX(-.7));
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(i / 5 * Math.PI * 2));
+      g.applyMatrix4(new THREE.Matrix4().makeTranslation(F.x, F.y - .05, F.z)); G(g);
+    }
+    [[.25, .5], [.5, -2.4], [.75, 1.9]].forEach(([t, rot]) => {
+      const Pt = stem.curve.getPointAt(t);
+      const g = leafGeo(.15, .045, 1.4);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationX(-.5));
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(rot));
+      g.applyMatrix4(new THREE.Matrix4().makeTranslation(Pt.x, Pt.y, Pt.z)); G(g);
+    });
+  })();
+
+  /* ---------- Goldschmuck ---------- */
+  for (const s of [-1, 1]) { // Brustplatten: Muschelform mit Rippen und Randlocken
+    const cx = s * .20, cy = 2.34, cz = .70, rot = s * .45;
+    const place = (g) => { g.applyMatrix4(new THREE.Matrix4().makeRotationY(rot)); g.applyMatrix4(new THREE.Matrix4().makeTranslation(cx, cy, cz)); return g; };
+    G(place(ellipsoid(0, 0, 0, .115, .125, .03, { w: 28, h: 18 })));
+    for (let k = 1; k <= 4; k++) { const t = new THREE.TorusGeometry(.02 * k, .004, 6, 24); t.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, .026)); G(place(t)); }
+    const lst = [];
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2;
+      const p = V3(Math.cos(a) * .115, Math.sin(a) * .125, .01).applyMatrix4(new THREE.Matrix4().makeRotationY(rot)).add(V3(cx, cy, cz));
+      lst.push({ p, r: .017 + R() * .01 });
+    }
+    curls(lst);
+  }
+  (function () { // Lockenkragen am Hals
+    const l = [];
+    for (let i = 0; i < 46; i++) {
+      const a = i / 46 * Math.PI * 2;
+      if (Math.sin(a) > .2) continue;
+      l.push({ p: V3(Math.cos(a) * .14, 2.87 + R() * .03, Math.sin(a) * .12 + .01), r: .022 + R() * .012 });
+    }
+    curls(l);
+  })();
+
+  /* ---------- Goldene Lockenhaube mit Kamm ---------- */
+  (function () {
+    const HC = V3(0, 3.13, 0), HR = V3(.195, .235, .205), l = [];
+    for (let i = 0; i < 1800; i++) {
+      const ct = 1 - R() * (1 - Math.cos(2.0)), th = Math.acos(ct), ph = R() * Math.PI * 2;
+      const front = Math.abs(Math.atan2(Math.sin(ph), Math.cos(ph))) < 1.15;
+      if (front && th > 1.15) continue; // Gesicht frei
+      const k = 1.02 + R() * .07;
+      l.push({ p: V3(HC.x + Math.sin(th) * Math.sin(ph) * HR.x * k, HC.y + Math.cos(th) * HR.y * k, HC.z + Math.sin(th) * Math.cos(ph) * HR.z * k), r: .017 + R() * .012 });
+    }
+    for (let i = 0; i < 40; i++) { const a = -1.1 + i / 39 * 2.2; l.push({ p: V3(Math.sin(a) * .17, 3.30 - Math.abs(a) * .03 + R() * .015, Math.cos(a) * .17), r: .014 + R() * .008 }); }
+    for (const s of [-1, 1]) for (let i = 0; i < 110; i++) l.push({ p: V3(s * (.17 + R() * .05), 3.12 - R() * .28, -.10 + R() * .12), r: .015 + R() * .010 });
+    for (let i = 0; i < 90; i++) l.push({ p: V3((R() - .5) * .26, 3.1 - R() * .35, -.14 - R() * .06), r: .017 + R() * .01 });
+    const C = new THREE.CatmullRomCurve3([[0, 3.33, .15], [0, 3.50, .14], [0, 3.66, .04], [0, 3.72, -.12], [0, 3.62, -.32], [0, 3.38, -.5], [0, 3.05, -.60], [0, 2.72, -.63], [0, 2.50, -.56]].map((p) => V3(...p)));
+    const wd = (t) => .06 + .12 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.2 + .05)), .7) * (1 - .45 * t * t);
+    const th = (t) => .05 + .05 * Math.sin(Math.PI * Math.min(1, t * 1.4)) + .02 * t;
+    const frame = (t) => { const T = C.getTangentAt(t), S = V3(1, 0, 0), N = new THREE.Vector3().crossVectors(S, T).normalize(); return { P: C.getPointAt(t), S, N }; };
+    for (let i = 0; i < 3200; i++) {
+      const t = Math.pow(R(), .9), f = frame(t);
+      const u = (R() * 2 - 1), v = (R() * 2 - 1);
+      l.push({ p: f.P.clone().addScaledVector(f.S, u * wd(t)).addScaledVector(f.N, v * th(t)), r: .02 + R() * .014, sx: 1 + R() * .4, sy: .7, sz: 1.4 });
+    }
+    for (let i = 0; i < 28; i++) { const t = .08 + R() * .14, f = frame(t); l.push({ p: f.P.clone().addScaledVector(f.S, (R() * 2 - 1) * .13).addScaledVector(f.N, .04 + R() * .04), r: .03 + R() * .018 }); }
+    curls(l);
+    for (let k = -4; k <= 4; k++) { // wellige Strähnen
+      const pts = [], rad = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = .05 + .93 * i / 40, f = frame(t);
+        const off = (k / 4) * wd(t) * .85 + Math.sin(t * 22 + k * 1.3) * .016;
+        pts.push(f.P.clone().addScaledVector(f.S, off).addScaledVector(f.N, th(t) * .9 + Math.cos(t * 18 + k) * .012).toArray());
+        rad.push(.016 + .01 * Math.sin(t * 9 + k));
+      }
+      tube(pts, rad, 'G', { seg: 80, rad: 8, noCaps: true });
+    }
+  })();
+
+  /* ---------- Akanthusblätter, Locken und Ranken auf dem Sockel ---------- */
+  function acanthus(x, z, rot, sc) {
+    const l = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rot + (i - 4) * .42 + (R() - .5) * .2;
+      const g = leafGeo((.14 + R() * .1) * sc, (.045 + R() * .02) * sc, 2.2 + R() * 1.5);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationX(-.12));
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(a));
+      g.applyMatrix4(new THREE.Matrix4().makeTranslation(x, .025 + i % 3 * .015, z));
+      G(g);
+      const e = V3(0, 0, 1).multiplyScalar((.28 + R() * .12) * sc).applyAxisAngle(V3(0, 1, 0), a);
+      {
+        const tip = V3(x + e.x * 1.05, .05, z + e.z * 1.05), dh = V3(e.x, 0, e.z).normalize(), pts = [], n = 18;
+        for (let q = 0; q <= n; q++) {
+          const t = q / n, an = t * Math.PI * 2 * 1.4, r = .04 * sc * (1 - t * .75);
+          pts.push(tip.clone().addScaledVector(dh, Math.sin(an) * r + t * .02).addScaledVector(V3(0, 1, 0), (1 - Math.cos(an)) * r * 1.2 + .01).toArray());
+        }
+        tube(pts, pts.map((_, q) => .009 * sc * (1 - q / n * .7) + .003), 'G', { rad: 8, seg: 30, noCaps: true });
+      }
+      for (let k = 0; k < 3; k++) l.push({ p: V3(x + e.x * (.7 + k * .15), .05 + k * .012, z + e.z * (.7 + k * .15)), r: (.02 + R() * .015) * sc });
+    }
+    curls(l);
+  }
+  acanthus(-.62, .50, .9, 1.1); acanthus(-.35, .72, .2, .8); acanthus(.68, .45, -.9, .85);
+  acanthus(.35, -.62, 3.4, .7); acanthus(-.62, -.45, 2.3, .8);
+  for (const [x0, z0, x1, z1] of [[.15, .45, .95, .05], [-.2, .3, .3, .8], [.2, -.4, .9, -.5]]) {
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push([x0 + (x1 - x0) * t + Math.sin(t * 14) * .04, .03 + Math.abs(Math.sin(t * 9)) * .03, z0 + (z1 - z0) * t + Math.cos(t * 14) * .04]); }
+    tube(pts, pts.map((_, i) => .012 * (1 - i / 30) + .004), 'G', { rad: 8, noCaps: true });
+  }
+
+  /* ---------- Kopf tiefer setzen (kurzer Hals, Kinn nach vorn/oben wie im Foto) ---------- */
+  for (const kind of ['W', 'G', 'P', 'L']) {
+    for (const g of P[kind]) {
+      g.computeBoundingBox();
+      if ((g.boundingBox.min.y + g.boundingBox.max.y) / 2 > PY) g.applyMatrix4(headM);
+    }
+  }
+
+  /* ---------- verschmelzen ---------- */
+  const merge = (list, keep) => {
+    for (const g of list) for (const name of Object.keys(g.attributes)) if (!keep.includes(name)) g.deleteAttribute(name);
+    return mergeGeometries(list, false);
+  };
+  const base = ['position', 'normal'];
+  const marble = merge(P.W, [...base, 'color', 'colorB']);
+  const blackMarble = new THREE.BufferGeometry(); // teilt alles bis auf die Vertexfarbe
+  blackMarble.setIndex(marble.index);
+  blackMarble.setAttribute('position', marble.attributes.position);
+  blackMarble.setAttribute('normal', marble.attributes.normal);
+  blackMarble.setAttribute('color', marble.attributes.colorB);
+  marble.deleteAttribute('colorB');
+  const curlGeo = new THREE.SphereGeometry(1, 8, 6);
+  const curlArray = new Float32Array(curlMats.length * 16);
+  curlMats.forEach((m, i) => m.toArray(curlArray, i * 16));
+  return { marble, blackMarble, gold: merge(P.G, base), pearl: merge(P.P, base), groove: merge(P.L, base), curlGeo, curlArray, curlCount: curlMats.length };
+}
+
+// variant: 'white' | 'black'
+function makeEsther(variant) {
+  const d = estherData ??= buildEstherData();
+  const env = getHallEnv();
+  const white = variant !== 'black';
+  // Materialien wie im Original: alles beidseitig, denn Rumpf und manche Teile sind nach innen gewunden
+  // und wären einseitig von vorn durchsichtig
+  const side = THREE.DoubleSide;
+  const mats = {
+    marble: white
+      ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, side })
+      // schwarz: tiefschwarz und hochglänzend poliert, die Spiegelung kommt aus der Umgebungskarte
+      : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMap: env, envMapIntensity: 1.4, side }),
+    // helleres Gold; ein Teil der Farbe leuchtet selbst, damit es im Freien nicht ins Braune kippt
+    gold: new THREE.MeshStandardMaterial({ color: 0xffd36e, metalness: 1, roughness: 0.2, envMap: env, envMapIntensity: 1.6, emissive: 0x7a5410, emissiveIntensity: 0.6, side }),
+    pearl: new THREE.MeshPhysicalMaterial({ color: 0xf2eef8, roughness: 0.15, metalness: 0, clearcoat: 1, side }),
+    groove: new THREE.MeshStandardMaterial({ color: white ? 0x6f6350 : 0xb9b2a4, roughness: 0.6, side }),
+  };
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(white ? d.marble : d.blackMarble, mats.marble));
+  g.add(new THREE.Mesh(d.gold, mats.gold));
+  g.add(new THREE.Mesh(d.pearl, mats.pearl));
+  g.add(new THREE.Mesh(d.groove, mats.groove));
+  const curls = new THREE.InstancedMesh(d.curlGeo, mats.gold, d.curlCount);
+  curls.instanceMatrix.array.set(d.curlArray);
+  g.add(curls);
+  return g;
+}
+
 function buildSculpture(def) {
   const [col, row] = ROOMS[def.room].cell;
   const x = col * ROOM_W + def.x, z = row * ROOM_D + def.z;
@@ -2507,7 +2982,7 @@ function buildSculpture(def) {
   sculptureSpots.push({ mesh: proxy, title: def.title, artist: def.artist, sculpture: true });
 
   // Ein Strahler schräg von vorn oben
-  const spot = new THREE.SpotLight(0xfff4e0, def.light, 14, THREE.MathUtils.degToRad(26), 0.8, 1.25);
+  const spot = new THREE.SpotLight(0xfff4e0, def.light, 14, THREE.MathUtils.degToRad(def.cone ?? 26), 0.8, 1.25);
   spot.position.set(0, ROOM_H - 0.4, -3.2);
   spot.target.position.set(0, ph + reach * 0.55, 0);
   if (!def.roof) group.add(spot, spot.target);
@@ -2515,8 +2990,7 @@ function buildSculpture(def) {
   if (!def.roof) indoorRoots.push(group);
   (def.roof ? roofGroup : scene).add(group);
 
-  gltfLoader.load(def.url, (gltf) => {
-    const model = gltf.scene;
+  const place = (model) => {
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = !!def.roof;
@@ -2552,7 +3026,8 @@ function buildSculpture(def) {
     const box = new THREE.Box3().setFromObject(model, def.cornerUp); // genau: die Ecken sind gerundet
     const s = def.height / (box.max.y - box.min.y);
     model.scale.setScalar(s);
-    model.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
+    // prozedurale Figuren (build) stehen schon um ihre Achse; bei den Scans wird die Mitte des Umrisses auf den Sockel gelegt
+    model.position.set(def.build ? 0 : -(box.min.x + box.max.x) / 2 * s, -box.min.y * s, def.build ? 0 : -(box.min.z + box.max.z) / 2 * s);
     const holder = new THREE.Group();
     holder.position.y = TURNTABLE_H;
     holder.rotation.y = def.rotY;
@@ -2569,9 +3044,12 @@ function buildSculpture(def) {
       turntableEntry.wind = flower.userData.wind;
     }
     turntable.add(holder);
-    assignRoomLights(holder);
-    needsRender = true;
-  });
+    if (!def.build) { // prozedurale Figuren entstehen vor den Lichtlisten und dem Render-Zustand; der Durchlauf über die ganze Szene holt sie nach
+      assignRoomLights(holder);
+      needsRender = true;
+    }
+  };
+  if (def.build) place(def.build(def.variant)); else gltfLoader.load(def.url, (gltf) => place(gltf.scene));
 }
 SCULPTURES.forEach(buildSculpture);
 
