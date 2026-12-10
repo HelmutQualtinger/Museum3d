@@ -5411,7 +5411,7 @@ function buildRoofTerrace() {
     top.position.y = 1.0;
     top.rotation.x = 0.5; // Pultfläche zum Besucher geneigt
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.09, 0.56), body);
-    const signTex = canvasTex(768, 552, (g, w, h) => {
+    const drawSign = (g, w, h) => {
       g.fillStyle = '#f2c200';
       g.fillRect(0, 0, w, h);
       g.fillStyle = '#141414';
@@ -5423,9 +5423,13 @@ function buildRoofTerrace() {
       g.fillStyle = '#141414';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = 'bold 92px "Helvetica Neue", Arial, sans-serif';
-      g.fillText("DON'T TOUCH", w / 2, h - 108);
-    });
+      const label = tr('NICHT BERÜHREN');
+      let size = 92; // lange Übersetzungen kleiner setzen
+      do { g.font = `bold ${size}px "Helvetica Neue", Arial, sans-serif`; size -= 2; } while (g.measureText(label).width > w - 110);
+      g.fillText(label, w / 2, h - 108);
+    };
+    const signTex = canvasTex(768, 552, drawSign);
+    relabels.push(() => { drawSign(signTex.image.getContext('2d'), 768, 552); signTex.needsUpdate = true; });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.546), new THREE.MeshStandardMaterial({
       map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.35, roughness: 0.7, metalness: 0 }));
     sign.rotation.x = -Math.PI / 2;
