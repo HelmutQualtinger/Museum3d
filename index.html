@@ -152,6 +152,17 @@
   #langMenu button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 1px solid transparent;
     border-radius: 2px; padding: 6px 10px; cursor: pointer; color: #e8dfd0; font: inherit; font-size: 13px; text-align: left; }
   #langMenu button.cur { color: #d8b978; }
+  /* Reiseziele: Kompass neben der Flagge */
+  #nav { position: fixed; top: 14px; left: 98px; z-index: 30; font-family: 'Georgia', serif; }
+  #navBtn { display: flex; align-items: center; background: rgba(12,10,8,0.7); border: 1px solid #4a4136; border-radius: 2px;
+    padding: 5px 8px; height: 28px; box-sizing: border-box; cursor: pointer; color: #e8dfd0; }
+  #navBtn:hover, #navMenu a:hover { border-color: #d8b978; }
+  #navBtn svg { width: 16px; height: 16px; display: block; }
+  #navMenu { display: none; margin-top: 4px; background: rgba(14,12,10,0.95); border: 1px solid #4a4136; border-radius: 2px;
+    padding: 4px; max-height: calc(100vh - 70px); overflow-y: auto; }
+  #nav.open #navMenu { display: block; }
+  #navMenu a { display: block; border: 1px solid transparent; border-radius: 2px; padding: 6px 10px; color: #e8dfd0;
+    font-size: 13px; text-decoration: none; white-space: nowrap; }
   #installHint { display: none; max-width: 340px; margin: 12px auto 0; font-size: 13px; line-height: 1.6; color: #b8ab96; }
 </style>
 <script data-goatcounter="https://helmutqualtinger.goatcounter.com/count"
@@ -235,6 +246,7 @@
 <div id="hud" data-i18n>Ziehen: umsehen · Klick auf den Boden: dorthin gehen · Klick auf ein Bild: Nahansicht · Klick auf eine Skulptur: Erläuterung · WASD / Scrollrad: bewegen</div>
 
 <div id="lang"><button id="langBtn" type="button" aria-haspopup="true"></button><div id="langMenu" role="menu"></div></div>
+<div id="nav"><button id="navBtn" type="button" aria-haspopup="true" title="Reiseziele" data-i18n-title><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M11.2 4.8 9.3 9.3 6.7 6.7Z" fill="#d8b978"/><path d="M4.8 11.2 6.7 6.7 9.3 9.3Z" fill="currentColor"/></svg></button><div id="navMenu" role="menu"></div></div>
 <script>
 // Sprachen: Deutsch steht im Quelltext, die anderen in i18n/<sprache>.json, Schlüssel ist jeweils der deutsche Text
 // (s: kurze Texte, Titel, Zeilen; works/artists: die Erläuterungen wie ABOUT_WORKS/ABOUT_ARTISTS). Das Wörterbuch
@@ -6487,7 +6499,85 @@ loadingManager.onLoad = () => {
 
 let navActive = false;
 
+/* ---------------------------------------------------------------
+   Reiseziele: jedes hat eine Einstiegs-URL (…/Museum3d/#kennung)
+   und steht im Kompassmenü. view() liefert [Standort x, z, Blickziel x, y, z],
+   Stockwerk 1 = Dachterrasse und Landschaft (Höhen dort ab UPPER_Y).
+--------------------------------------------------------------- */
+const hallView = (x, z, tx, tz) => () => [x, z, tx, 1.8, tz];
+const DESTINATIONS = [
+  { id: 'saal1', name: ROOMS[0].name, view: hallView(13.5, 2.5, 5, 10) },
+  { id: 'saal2', name: ROOMS[1].name, view: hallView(19, 2, 25, 8) },
+  { id: 'saal3', name: ROOMS[2].name, view: hallView(34.5, 7, 48, 7) },
+  { id: 'saal4', name: ROOMS[3].name, view: hallView(24, 15.5, 24, 22) },
+  { id: 'saal5', name: ROOMS[4].name, view: hallView(24, -1.5, 24, -10) },
+  { id: 'saal6', name: ROOMS[5].name, view: hallView(24, -15.5, 24, -22) },
+  { id: 'terrasse', name: 'Dachterrasse', level: 1, view: () => [17, 0, 27, 1.6, 10] },
+  { id: 'raketenstart', name: 'Raketenstart', level: 1, view: () => {
+    const p = launch.proxy.getWorldPosition(new THREE.Vector3());
+    return [launch.stand.x, launch.stand.z, p.x, p.y - UPPER_Y, p.z];
+  } },
+  { id: 'pyramiden', name: 'Pyramiden von Gizeh', level: 1, view: () => [-26, 78, -42, 9, 150] },
+  // im Tempel auf der Maya-Pyramide, vor der Vitrine
+  { id: 'montezuma', name: 'Federkrone des Moctezuma', level: 1, view: () =>
+    [climb.x, climb.z - climb.inner + PLAYER_R + 0.05, climb.x, climb.floor + 1.55, climb.z] },
+  { id: 'kolosseum', name: 'Kolosseum', level: 1, view: () => [colo.x + 22, colo.z + 55, colo.x, 6, colo.z] },
+  { id: 'eiffelturm', name: 'Eiffelturm', level: 1, view: () => [2, -24, -6, 15, -71] },
+  { id: 'burj-khalifa', name: 'Burj Khalifa', level: 1, view: () => [52, -40, 78, 36, -121] },
+];
+const destById = (hash) => DESTINATIONS.find((d) => '#' + d.id === hash);
+
+function goTo(dest) {
+  if (focusState.active) saveMandelView();
+  focusState.active = focusState.animating = focusState.stroll = false;
+  focusState.path = focusState.pendingSpot = focusState.currentSpot = null;
+  dropHiRes();
+  backBtn.style.display = infoBtn.style.display = 'none';
+  closeInfo();
+  setText(hud, HUD_DEFAULT);
+  stair.active = false;
+  stair.level = dest.level || 0;
+  wheelVel = velFwd = velStrafe = 0;
+  const [x, z, tx, ty, tz] = dest.view();
+  const base = stair.level ? UPPER_Y : 0;
+  camera.position.set(x, base + (stair.level ? groundAt(x, z) : 0) + EYE_H, z);
+  camera.lookAt(tx, base + ty, tz);
+  if (launch) launch.follow = false;
+  currentRoomIdx = -1; // Saalname erneut einblenden
+  needsRender = true;
+  // direkt im Klick, damit der Browser den Startlärm erlaubt
+  if (dest.id === 'raketenstart') startLaunch();
+}
+
+const navBox = document.getElementById('nav'), navMenu = document.getElementById('navMenu');
+function fillNav() {
+  navMenu.innerHTML = DESTINATIONS.map((d) => `<a href="#${d.id}" role="menuitem">${tr(d.name)}</a>`).join('');
+}
+fillNav();
+window.addEventListener('sprache', fillNav);
+document.getElementById('navBtn').addEventListener('click', () => navBox.classList.toggle('open'));
+// Capture-Phase: auch Klicks auf die Flagge (stopPropagation) schließen die Liste
+document.addEventListener('click', (e) => { if (!navBox.contains(e.target)) navBox.classList.remove('open'); }, true);
+let pendingDest = destById(location.hash); // wird beim Betreten angesteuert
+navMenu.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; // neuer Tab bleibt möglich
+  e.preventDefault();
+  navBox.classList.remove('open');
+  const dest = destById(a.getAttribute('href'));
+  history.replaceState(null, '', '#' + dest.id);
+  pendingDest = dest;
+  if (!assetsReady) return;
+  if (navActive) { pendingDest = null; goTo(dest); } else closeMenu();
+});
+window.addEventListener('hashchange', () => {
+  const dest = destById(location.hash);
+  if (!dest) return;
+  if (navActive) goTo(dest); else pendingDest = dest;
+});
+
 function closeMenu() {
+  if (pendingDest) { goTo(pendingDest); pendingDest = null; }
   overlay.style.display = 'none';
   hud.style.display = 'block';
   musicBox.style.display = 'block';
