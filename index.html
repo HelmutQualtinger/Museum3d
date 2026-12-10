@@ -6545,8 +6545,6 @@ function goTo(dest) {
   if (launch) launch.follow = false;
   currentRoomIdx = -1; // Saalname erneut einblenden
   needsRender = true;
-  // direkt im Klick, damit der Browser den Startlärm erlaubt
-  if (dest.id === 'raketenstart') startLaunch();
 }
 
 const navBox = document.getElementById('nav'), navMenu = document.getElementById('navMenu');
