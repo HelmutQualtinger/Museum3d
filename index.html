@@ -266,6 +266,10 @@
   const svg = (k) => `<svg viewBox="0 0 5 3" preserveAspectRatio="none">${flag(k)}</svg>`;
   let l = null;
   try { l = localStorage.getItem('sprache'); } catch {}
+  // ?lang=en (oder ?sprache=en) in der URL geht vor, ohne die gespeicherte Wahl zu ändern
+  const url = new URL(location.href);
+  const asked = (url.searchParams.get('lang') || url.searchParams.get('sprache') || '').slice(0, 2).toLowerCase();
+  if (LANGS[asked]) l = asked;
   if (!LANGS[l]) { const n = (navigator.language || 'de').slice(0, 2).toLowerCase(); l = LANGS[n] ? n : 'de'; }
   window.LANG = l;
   const empty = { s: {}, works: {}, artists: {} };
@@ -303,6 +307,13 @@
     const d = await load(k);
     window.LANG = k;
     try { localStorage.setItem('sprache', k); } catch {}
+    // Sprache in der URL nachführen, sonst gälte beim Neuladen wieder die alte
+    const u = new URL(location.href);
+    if (u.searchParams.has('lang') || u.searchParams.has('sprache')) {
+      u.searchParams.delete('sprache');
+      u.searchParams.set('lang', k);
+      history.replaceState(null, '', u);
+    }
     apply(d);
     window.dispatchEvent(new Event('sprache'));
   });
@@ -6491,10 +6502,13 @@ async function warmUp() {
 
 loadingManager.onLoad = () => {
   applyWeather(weather); // auch die inzwischen geladenen Figuren auf dem Dach
-  warmUp();
+  const warm = warmUp();
+  const first = !assetsReady;
   assetsReady = true;
   setText(loadText, 'Bereit — klicken zum Betreten');
   startBtn.style.opacity = '1';
+  // Einstiegs-URL: ohne Klick ans Ziel, aber erst nach dem Vorübersetzen
+  if (first) warm.then(() => { if (pendingDest) closeMenu(); });
 };
 
 let navActive = false;
@@ -6556,7 +6570,7 @@ window.addEventListener('sprache', fillNav);
 document.getElementById('navBtn').addEventListener('click', () => navBox.classList.toggle('open'));
 // Capture-Phase: auch Klicks auf die Flagge (stopPropagation) schließen die Liste
 document.addEventListener('click', (e) => { if (!navBox.contains(e.target)) navBox.classList.remove('open'); }, true);
-let pendingDest = destById(location.hash); // wird beim Betreten angesteuert
+let pendingDest = destById(location.hash); // wird nach dem Laden bzw. beim Betreten angesteuert
 navMenu.addEventListener('click', (e) => {
   const a = e.target.closest('a');
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; // neuer Tab bleibt möglich
@@ -6571,7 +6585,8 @@ navMenu.addEventListener('click', (e) => {
 window.addEventListener('hashchange', () => {
   const dest = destById(location.hash);
   if (!dest) return;
-  if (navActive) goTo(dest); else pendingDest = dest;
+  if (navActive) goTo(dest);
+  else { pendingDest = dest; if (assetsReady) closeMenu(); }
 });
 
 function closeMenu() {
@@ -6801,6 +6816,12 @@ function stopJazz() {
   setTimeout(() => { if (!musicOn) jazz.ctx.suspend(); }, 600);
 }
 function startMusic() { if (musicOn) startJazz(); }
+// Über eine Einstiegs-URL betritt man das Museum ohne Klick; Ton erlaubt der Browser erst ab der ersten Eingabe
+for (const type of ['click', 'keydown', 'touchend']) {
+  document.addEventListener(type, () => {
+    if (jazz && musicOn && jazz.ctx.state === 'suspended') jazz.ctx.resume();
+  }, true);
+}
 // Beim Vorlesen die Musik fast ausblenden
 function duckMusic(on) {
   if (!jazz || !musicOn) return;
