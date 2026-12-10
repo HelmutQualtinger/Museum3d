@@ -3178,6 +3178,7 @@ let colo = null;         // begehbares Kolosseum, siehe coloGround/coloBlocked
 const tombs = [];        // Gänge und Kammern der Giza-Pyramiden als Raster, siehe underStone
 const climbMeshes = [];  // ihre Treppe und oberste Stufe: Klickziele mit Höhe
 const outdoor = {};    // Himmel, Sonnenscheibe und Sonnenlicht wandern mit dem Besucher
+let launch = null;     // Falcon 9 und ihr Startknopf, siehe makeLaunch/updateLaunch
 const ROOF_EDGE = 0.9; // Brüstung plus Hecke
 const ROOF_SHADOW_PX = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; // 4096 lieferte unter WebGPU gar keine Schatten
 const SKY_R = 170;
@@ -5199,6 +5200,229 @@ function buildRoofTerrace() {
     roof.add(p);
   });
 
+  // Falcon 9 auf der Startrampe, rechts vom Burj Khalifa. Maße unten in echten Metern, Maßstab 1 : 3 (≈ 23 m);
+  // maßstabsgetreu zum Burj wären es nur 7 m, zu wenig für Details. +Z zeigt zur Terrasse (Schriftzug)
+  const ROCKET_X = 94, ROCKET_Z = -112;
+  groundPatch(ROCKET_X, ROCKET_Z, 13, 13, 0xb9b3a8); // kleiner als der Abstand zum Burj-See, sonst flimmert es
+  {
+    const rocket = new THREE.Group();
+    rocket.position.set(ROCKET_X, 0, ROCKET_Z);
+    rocket.rotation.y = Math.atan2(-ROCKET_X, -ROCKET_Z);
+    rocket.scale.setScalar(1 / 3);
+    roof.add(rocket);
+    const R = 1.83, BASE = 7; // Radius der Stufen; Höhe des Starttischs
+    const fly = new THREE.Group(); // alles, was abhebt
+    rocket.add(fly);
+    const group = () => ({ white: [], black: [], metal: [], steel: [], concrete: [] });
+    const flying = group(), tower = group(), ground = group();
+    let parts = flying; // wohin put() gerade baut
+    const put = (m, g) => parts[m].push(g.index ? g.toNonIndexed() : g);
+    const box = (m, w, h, d, x, y, z) => put(m, new THREE.BoxGeometry(w, h, d).translate(x, y, z));
+    const tube = (m, rt, rb, h, y, open = false) => put(m, new THREE.CylinderGeometry(rt, rb, h, 48, 1, open).translate(0, y + h / 2, 0));
+    const beam = (m, a, b, r) => { // Rundstab zwischen zwei Punkten
+      const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va);
+      const g = new THREE.CylinderGeometry(r, r, d.length(), 6).translate(0, d.length() / 2, 0);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+      put(m, g.translate(va.x, va.y, va.z));
+    };
+    const skin = (map) => new THREE.MeshStandardMaterial({
+      map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2, roughness: 0.45, metalness: 0,
+      userData: { nightFactor: 1.8 }, // nachts angestrahlt
+    });
+    // Mantel mit eigener Textur; die Bildmitte (u = 0,5) liegt auf +Z
+    const hull = (h, y, W, H, draw) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, h, 64, 1, true, -Math.PI), skin(canvasTex(W, H, draw)));
+      m.position.y = y + h / 2;
+      fly.add(m);
+    };
+    const paint = (g, w, h) => {
+      g.fillStyle = '#eeeeea';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(70,70,70,0.25)'; // Schweißnähte
+      for (let y = h - 1; y > 0; y -= h / 12) g.fillRect(0, y, w, 2);
+    };
+    // erste Stufe, 41 m: Ruß vom letzten Wiedereintritt, Schriftzug, Flagge, Kabelschacht
+    const Y1 = BASE + 2.4, H1 = 39;
+    hull(H1, Y1, 512, 1664, (g, w, h) => {
+      paint(g, w, h);
+      const soot = g.createLinearGradient(0, h, 0, h * 0.45);
+      soot.addColorStop(0, 'rgba(40,36,32,0.75)');
+      soot.addColorStop(1, 'rgba(40,36,32,0)');
+      g.fillStyle = soot;
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = `rgba(45,40,36,${Math.random() * 0.14})`;
+        g.fillRect(Math.random() * w, h * (0.55 + Math.random() * 0.45), 2 + Math.random() * 7, 20 + Math.random() * 140);
+      }
+      g.save(); // SPACEX senkrecht, von unten nach oben
+      g.translate(w / 2, h * 0.43);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = '#16181c';
+      g.font = 'italic bold 112px "Helvetica Neue", Arial, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('SPACEX', 0, 0);
+      g.restore();
+      const fx = w / 2 - 62, fy = 50; // US-Flagge
+      for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#fff' : '#b22234'; g.fillRect(fx, fy + i * 5, 124, 5); }
+      g.fillStyle = '#3c3b6e';
+      g.fillRect(fx, fy, 54, 35);
+      g.fillStyle = '#fff';
+      for (let i = 0; i < 20; i++) g.fillRect(fx + 5 + (i % 5) * 10, fy + 4 + Math.floor(i / 5) * 8, 3, 3);
+      g.fillStyle = '#16181c';
+      g.font = 'bold 30px Arial, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('FALCON 9', w / 2, h * 0.72);
+    });
+    const Y2 = Y1 + H1, INTER = 6.6;
+    tube('black', R + 0.02, R + 0.02, INTER, Y2, true);              // Zwischenstufe
+    const Y3 = Y2 + INTER, H2 = 9;
+    hull(H2, Y3, 512, 384, paint);                                    // zweite Stufe
+    // Nutzlastverkleidung: breiter als die Stufen, oben spitzbogig
+    const Y4 = Y3 + H2;
+    const nose = [[R, 0], [2.6, 1.3], [2.6, 7.6], [2.5, 8.8], [2.2, 10.2], [1.7, 11.5], [1.05, 12.5], [0.45, 13.05], [0, 13.2]]
+      .map(([r, y]) => new THREE.Vector2(r, y));
+    const fairing = new THREE.Mesh(new THREE.LatheGeometry(nose, 64), skin(canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = '#f2f2ee';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#9a9c9e';
+      for (const u of [0.25, 0.75]) g.fillRect(w * u, 0, 3, h); // Trennfugen der beiden Hälften
+      g.fillRect(0, h * 0.86, w, 3);
+    })));
+    fairing.position.y = Y4;
+    fly.add(fairing);
+    for (const y of [Y1, Y2, Y3, Y4]) tube('metal', R + 0.06, R + 0.06, 0.18, y - 0.09, true); // Trennringe
+    box('metal', 0.5, H1 + INTER + H2, 0.22, 0, Y1 + (H1 + INTER + H2) / 2, -R - 0.08); // Kabelschacht hinten
+    // Octaweb mit neun Merlin-Triebwerken: acht im Kreis, eines in der Mitte
+    tube('black', R, R + 0.06, 1.2, Y1 - 1.2);
+    const bell = [[0.5, 0], [0.43, 0.35], [0.33, 0.7], [0.2, 0.95], [0.17, 1.2]].map(([r, y]) => new THREE.Vector2(r, y));
+    for (let i = 0; i < 9; i++) {
+      const a = i / 8 * Math.PI * 2, r = i < 8 ? 1.32 : 0;
+      const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      put('metal', new THREE.LatheGeometry(bell, 20).translate(x, Y1 - 2.4, z));
+      put('black', new THREE.TorusGeometry(0.5, 0.035, 6, 20).rotateX(Math.PI / 2).translate(x, Y1 - 2.4, z));
+      put('steel', new THREE.TorusGeometry(0.34, 0.04, 6, 16).rotateX(Math.PI / 2).translate(x, Y1 - 1.7, z));
+    }
+    // vier eingeklappte Landebeine und vier Gitterflossen
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2;
+      const leg = new THREE.Shape([[-0.95, 0], [0.95, 0], [0.28, 10], [-0.28, 10]].map(([x, y]) => new THREE.Vector2(x, y)));
+      put('black', new THREE.ExtrudeGeometry(leg, { depth: 0.35, bevelEnabled: false }).translate(0, Y1 - 0.6, R).rotateY(a));
+      for (const y of [Y1 + 2, Y1 + 5.5]) put('metal', new THREE.BoxGeometry(0.2, 0.5, 0.12).translate(0, y, R + 0.4).rotateY(a));
+      const fin = []; // Gitterflosse, an die Zwischenstufe geklappt
+      for (let k = 0; k <= 4; k++) fin.push(new THREE.BoxGeometry(0.08, 2.1, 0.3).translate(-0.72 + k * 0.36, 0, 0));
+      for (let k = 0; k <= 6; k++) fin.push(new THREE.BoxGeometry(1.52, 0.07, 0.3).translate(0, -1.05 + k * 0.35, 0));
+      for (const g of fin) put('steel', g.translate(0, Y2 + INTER - 1.7, R + 0.2).rotateY(a));
+      put('metal', new THREE.BoxGeometry(0.7, 0.4, 0.45).translate(0, Y2 + INTER - 0.45, R + 0.15).rotateY(a));
+      put('black', new THREE.BoxGeometry(0.35, 0.55, 0.3).translate(0, Y3 + H2 - 0.8, R + 0.1).rotateY(a + Math.PI / 4)); // Kaltgasdüsen
+    }
+    parts = ground;
+    // Starttisch: Betonsockel mit Flammenkanal, Stahldeck mit Haltearmen um die Triebwerke
+    for (const sx of [-1, 1]) {
+      box('concrete', 3.4, 4.6, 11, sx * 4.8, 2.3, 0);
+      for (const z of [-4, 4]) box('steel', 0.7, BASE - 4.6, 0.7, sx * 3.6, 4.6 + (BASE - 4.6) / 2, z);
+      box('steel', 1.6, 0.8, 8.8, sx * 3, BASE - 0.4, 0);
+      box('steel', 4.4, 0.8, 1.6, 0, BASE - 0.4, sx * 3.6);
+      for (const sz of [-1, 1]) beam('metal', [sx * 2.8, BASE, sz * 2.8], [sx * 1.55, Y1 - 0.9, sz * 1.0], 0.22);
+    }
+    box('black', 5.8, 0.1, 13, 0, 0.1, 0);
+    parts = tower;
+    // Startturm (Strongback) links: Gittermast mit Kreuzverband und Greifarmen unter der Verkleidung
+    const TX = -5.2, TOP = Y4 + 1, SEG = 3.4;
+    const corners = [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]];
+    for (const [x, z] of corners) beam('steel', [TX + x, BASE - 2.4, z], [TX + x, TOP, z], 0.17);
+    for (let y = BASE; y < TOP - 0.1; y += SEG) {
+      const y1 = Math.min(TOP, y + SEG);
+      corners.forEach(([x, z], k) => {
+        const [x2, z2] = corners[(k + 1) % 4];
+        beam('steel', [TX + x, y, z], [TX + x2, y, z2], 0.08);
+        beam('steel', [TX + x, y, z], [TX + x2, y1, z2], 0.06);
+      });
+    }
+    for (const z of [-1.2, 1.2]) {
+      beam('steel', [TX + 1.2, Y4 - 0.6, z], [-1.2, Y4 - 0.3, z * 1.55], 0.2);
+      beam('steel', [TX + 1.2, Y4 - 4, z], [-2.4, Y4 - 0.5, z * 1.4], 0.09);
+    }
+    beam('black', [TX + 1.2, Y3 + 4, 0], [-R, Y3 + 4, 0], 0.14); // Versorgungsleitungen
+    beam('black', [TX + 1.2, Y1 + 6, 0], [-R, Y1 + 5, 0], 0.14);
+    parts = ground;
+    // zwei Blitzfangmasten und Tanks
+    for (const x of [-17, 17]) {
+      beam('steel', [x, 0, -11], [x, 82, -11], 0.3);
+      for (const dx of [-5, 5]) beam('steel', [x + dx, 0, -11], [x, 34, -11], 0.09);
+    }
+    for (const z of [-8, -13]) {
+      put('white', new THREE.SphereGeometry(2.4, 24, 16).translate(10, 3.2, z));
+      for (const d of [-1.4, 1.4]) box('steel', 0.3, 3, 0.3, 10 + d, 1.5, z);
+    }
+    const flat = (c, rough, extra) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.12, roughness: rough, metalness: 0, userData: { nightFactor: 1.4 }, ...extra });
+    const mats = {
+      white: flat(0xe8e8e4, 0.5), black: flat(0x17191d, 0.55), metal: flat(0x6d6a66, 0.4),
+      steel: flat(0x9aa0a6, 0.7), concrete: flat(0xaaa59a, 0.95),
+    };
+    mats.black.side = mats.metal.side = THREE.DoubleSide; // offene Ringe und Düsen
+    // der Startturm kippt beim Start um seinen Fuß weg
+    const mast = new THREE.Group();
+    mast.position.set(TX, BASE - 2.4, 0);
+    rocket.add(mast);
+    for (const [list, target] of [[flying, fly], [ground, rocket], [tower, mast]]) {
+      for (const [name, geos] of Object.entries(list)) {
+        if (!geos.length) continue;
+        const g = mergeGeometries(geos);
+        if (target === mast) g.translate(-TX, -(BASE - 2.4), 0);
+        target.add(new THREE.Mesh(g, mats[name]));
+      }
+    }
+    launch = makeLaunch(rocket, fly, mast, Y1 - 2.4);
+
+    // Das Pult knapp vor der Villa, so gedreht, dass man dahinter stehend zur Rakete blickt
+    const PX = 8, PZ = -17;
+    const desk = new THREE.Group();
+    desk.position.set(PX, 0, PZ);
+    desk.rotation.y = Math.atan2(PX - ROCKET_X, PZ - ROCKET_Z);
+    roof.add(desk);
+    const body = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.6, metalness: 0 });
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.92, 0.26), body);
+    foot.position.y = 0.46;
+    const top = new THREE.Group();
+    top.position.y = 1.0;
+    top.rotation.x = 0.5; // Pultfläche zum Besucher geneigt
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.09, 0.56), body);
+    const signTex = canvasTex(768, 552, (g, w, h) => {
+      g.fillStyle = '#f2c200';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#141414';
+      for (let x = -h; x < w; x += 90) { // Warnstreifen am Rand
+        g.beginPath(); g.moveTo(x, h); g.lineTo(x + 45, h); g.lineTo(x + 45 + h, 0); g.lineTo(x + h, 0); g.fill();
+      }
+      g.fillStyle = '#f2c200';
+      g.fillRect(34, 34, w - 68, h - 68);
+      g.fillStyle = '#141414';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'bold 92px "Helvetica Neue", Arial, sans-serif';
+      g.fillText("DON'T TOUCH", w / 2, h - 108);
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.546), new THREE.MeshStandardMaterial({
+      map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.35, roughness: 0.7, metalness: 0 }));
+    sign.rotation.x = -Math.PI / 2;
+    sign.position.y = 0.047;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.145, 0.05, 32), body);
+    collar.position.set(0, 0.07, -0.07);
+    const button = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({
+      color: 0xd0101c, emissive: 0xd0101c, emissiveIntensity: 0.4, roughness: 0.3, metalness: 0 }));
+    button.scale.y = 0.75;
+    button.position.set(0, 0.09, -0.07);
+    top.add(plate, sign, collar, button);
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.7), new THREE.MeshBasicMaterial());
+    proxy.visible = false;
+    top.add(proxy);
+    desk.add(foot, top);
+    addCollider(cx + PX, cz + PZ, 0.6, 0.6, roofColliders);
+    const back = new THREE.Vector3(0, 0, 1.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), desk.rotation.y);
+    Object.assign(launch, { button, proxy, stand: new THREE.Vector3(cx + PX + back.x, UPPER_Y, cz + PZ + back.z) });
+  }
+
   // Kolosseum: den Pyramiden gegenüber, hinter dem Denker zwischen Eiffelturm und Burj Khalifa.
   // 1 : 3,5 (188 × 156 × 48 m → 54 × 45 × 14 m). Außenring mit drei Arkadengeschossen (Halbsäulen,
   // Gebälk) und der Attika mit Fenstern, Pilastern und Konsolen; vorn rechts ist er wie in Wirklichkeit
@@ -5732,7 +5956,7 @@ function buildRoofTerrace() {
   for (let x = PX1 - 6; x > -112; x -= 6) cypressSpots.push([x, -4.6], [x, 4.6]);
   cypressSpots.push([-25, -16], [-27.5, -14], [-25, 16], [-27.5, 14], [25, -17], [25, 17], [22, 19.5], [-22, -19.5]);
   const oakSpots = [[40, 40], [48, 54], [-45, 40], [-58, 28], [80, 12], [86, -22], [-82, -32], [-92, 26], [72, 72],
-    [-72, 78], [104, 58], [-100, -64], [32, -40], [-52, -40], [96, -78], [-112, 92], [112, -6], [22, 60], [-22, 56], [64, -58]];
+    [-72, 78], [104, 58], [-100, -64], [44, -34], [-52, -40], [96, -78], [-112, 92], [112, -6], [22, 60], [-22, 56], [64, -58]];
   const leafy = new THREE.MeshStandardMaterial({ map: makeLeafyTexture('#1f3f1c', '#3f6b2e', 3000), roughness: 1, metalness: 0 });
   const oakLeaves = new THREE.MeshStandardMaterial({ map: makeLeafyTexture('#33592a', '#6f9a48', 3000), roughness: 1, metalness: 0 });
   const bark = new THREE.MeshStandardMaterial({ color: 0x5e4a3a, roughness: 1, metalness: 0 });
@@ -5761,6 +5985,7 @@ function buildRoofTerrace() {
   solid(BURJ_X, BURJ_Z, 14, 14, 60);
   [[-14, 6, 16, 1.6, 8], [12, 8, 10, 1.2, 12], [0, -14, 20, 1, 7]].forEach(([x, z, w2, h2, d2]) => solid(BURJ_X + x, BURJ_Z + z, w2, d2, h2));
   solid(BURJ_X + 6, BURJ_Z + 19, 36, 10);
+  solid(ROCKET_X, ROCKET_Z, 9, 9, 24);
   [[-34, -104], [-37, -120], [-32, -147], [31, -100], [-15, -98], [17, -97]].forEach(([x, z]) => solid(x, z, 0.7, 0.7));
 
   // Palmen, zwei davon dicht neben der Venus
@@ -6235,7 +6460,7 @@ async function warmUp() {
   const culled = [];
   scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
   roofGroup.visible = true;
-  const extras = [outdoor.rain, outdoor.moon, outdoor.burjShow, outdoor.stars, ...outdoor.penGlow, ...clouds.map((c) => c.sprite)].filter((o) => !o.visible);
+  const extras = [outdoor.rain, outdoor.moon, outdoor.burjShow, outdoor.stars, ...outdoor.penGlow, ...clouds.map((c) => c.sprite), launch.plume, launch.fx].filter((o) => !o.visible);
   extras.forEach((o) => { o.visible = true; });
   try {
     await renderer.compileAsync(scene, camera);
@@ -6725,7 +6950,8 @@ function enterFocus(spot, keepSavedPos) {
 // Gleiche Herkunft ist nötig (relative URL, GitHub Pages bzw. lokal ein Server über beiden Ordnern).
 const webFrame = document.getElementById('webFrame');
 const _webCorner = new THREE.Vector3();
-const web = { spot: null, focused: false, tex: null, ctx: null, last: 0, hidden: '' };
+const web = { spot: null, audible: false, centered: false, checked: 0, tex: null, ctx: null, last: 0, hidden: '' };
+const _webRay = new THREE.Raycaster(), _webDir = new THREE.Vector3();
 const WEB_NEAR = 30;     // ab dieser Entfernung (m) wird die Seite geladen und läuft
 const WEB_FPS = 30;      // Texturaktualisierungen pro Sekunde
 function webEmbed() {
@@ -6762,11 +6988,32 @@ function updateWebFrame(now) {
   const near = !menu && !document.hidden && camera.position.y < ROOF_SEEN && camera.position.distanceTo(spot.worldPos) < WEB_NEAR;
   if (!webFrame.dataset.src && (near || focused)) loadWebFrame(spot);
   const seen = near && !settled && _frustum.intersectsObject(spot.mesh);
-  if (focused !== web.focused) { web.focused = focused; duckMusic(focused); }
+  // hörbar, wenn das Bild in der Blickfeldmitte liegt (Strahl durch die Mitte, Wände verdecken) oder in der Nahansicht
+  if (now - web.checked > 100) {
+    web.checked = now;
+    web.centered = false;
+    if (seen) {
+      // Prüfpunkt auf der senkrechten Mittellinie des Bildes, so nah an der Blickrichtung wie möglich:
+      // das Bild hängt über Augenhöhe, geradeaus schaut man sonst darunter vorbei
+      camera.getWorldDirection(_webDir);
+      const flat = Math.hypot(spot.worldPos.x - camera.position.x, spot.worldPos.z - camera.position.z);
+      const lookY = camera.position.y + _webDir.y / Math.max(Math.hypot(_webDir.x, _webDir.z), 0.01) * flat;
+      _webCorner.copy(spot.worldPos);
+      _webCorner.y = THREE.MathUtils.clamp(lookY, spot.worldPos.y - spot.height / 2, spot.worldPos.y + spot.height / 2);
+      _webCorner.project(camera);
+      if (_webCorner.z < 1 && Math.abs(_webCorner.x) < 0.35 && Math.abs(_webCorner.y) < 0.7) {
+        _webDir.copy(spot.worldPos).sub(camera.position).normalize();
+        _webRay.set(camera.position, _webDir);
+        web.centered = _webRay.intersectObjects([spot.mesh, ...occluders], false)[0]?.object === spot.mesh;
+      }
+    }
+  }
+  const audible = focused || (seen && web.centered);
+  if (audible !== web.audible) { web.audible = audible; duckMusic(audible); }
 
   const E = webEmbed();
   if (E) {
-    if (E.muted !== !focused) E.setMuted(!focused);
+    if (E.muted !== !audible) { E.setMuted(!audible); if (audible) E.unlock?.(); }
     E.paused = !(seen || settled);
     E.capture = seen;
   }
@@ -6791,6 +7038,9 @@ function updateWebFrame(now) {
     needsRender = true;
   }
 }
+
+// Ton in der eingebetteten Seite freigeben, solange noch eine Nutzergeste gilt (Safari verlangt das)
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (web.audible) webEmbed()?.unlock?.(); }, true);
 
 function exitFocus() {
   saveMandelView();
@@ -6913,6 +7163,230 @@ function focusPainting(spot) {
   focusState.pendingSpot = spot;
 }
 
+/* ---------------------------------------------------------------
+   Raketenstart: Der Knopf auf dem Pult vor der Villa kippt den Startturm weg, zündet die Triebwerke und lässt
+   die Falcon 9 abheben. Flammen sind additive Kegel und Sprites, der Rauch normale Sprites; alles in den
+   Koordinaten der Raketengruppe (echte Meter). Nach LAUNCH_END s steht eine neue Rakete bereit.
+--------------------------------------------------------------- */
+const IGNITION = 2.5, LIFTOFF = 4.5, LAUNCH_END = 40;
+function makeLaunch(rocket, fly, mast, exitY) {
+  const soft = (stops) => canvasTex(128, 128, (g, s) => {
+    const rg = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    stops.forEach(([o, c]) => rg.addColorStop(o, c));
+    g.fillStyle = rg;
+    g.fillRect(0, 0, s, s);
+  });
+  const fireTex = soft([[0, 'rgba(255,240,200,1)'], [0.3, 'rgba(255,170,40,0.85)'], [0.7, 'rgba(230,60,0,0.35)'], [1, 'rgba(200,30,0,0)']]);
+  const puffTex = soft([[0, 'rgba(255,255,255,0.95)'], [0.55, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
+  const glowing = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false };
+  // Flammenstrahl: drei ineinander liegende Drehkörper, innen weißgelb, außen orange; v = 0 an der Düse.
+  // Deckend gemischt (Alpha), nicht additiv: additiv geht Feuer vor dem hellen Taghimmel fast unter
+  const flame = { transparent: true, depthWrite: false, fog: false, toneMapped: false };
+  const plume = new THREE.Group();
+  plume.position.y = exitY;
+  for (const [r, len, near, mid, alpha] of [[10, 95, '255,110,10', '214,40,0', 0.85], [6.8, 66, '255,200,40', '255,100,0', 0.95], [4, 38, '255,255,235', '255,226,110', 1]]) {
+    const tex = canvasTex(256, 256, (g, w, h) => {
+      const grad = g.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, `rgba(${near},${alpha})`);
+      grad.addColorStop(0.5, `rgba(${mid},${alpha * 0.85})`);
+      grad.addColorStop(1, `rgba(${mid},0)`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 90; i++) { // Schlieren
+        g.fillStyle = `rgba(0,0,0,${Math.random() * 0.3})`;
+        g.fillRect(Math.random() * w, 0, 2 + Math.random() * 9, h * (0.3 + Math.random() * 0.7));
+      }
+    });
+    const profile = [[0.65, 0], [1, 0.14], [0.92, 0.3], [0.62, 0.6], [0.3, 0.85], [0.02, 1]]
+      .map(([x, y]) => new THREE.Vector2(x * r, -y * len));
+    const cone = new THREE.Mesh(new THREE.LatheGeometry(profile, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, ...flame }));
+    cone.renderOrder = plume.children.length + 1; // außen zuerst, der helle Kern obenauf
+    plume.add(cone);
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, ...glowing }));
+  halo.position.y = -16;
+  halo.renderOrder = 4;
+  plume.add(halo);
+  plume.visible = false;
+  fly.add(plume);
+  const fx = new THREE.Group(); // Feuer und Rauch bleiben in der Welt zurück
+  fx.visible = false;
+  rocket.add(fx);
+  const pool = (n, tex, opts) => Array.from({ length: n }, () => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, opacity: 0, ...opts }));
+    fx.add(sprite);
+    return { sprite, v: new THREE.Vector3(), age: 0, life: 0, size: 1 };
+  });
+  return {
+    rocket, fly, mast, exitY, plume, halo, fx, t: -1, follow: false,
+    smoke: pool(150, puffTex, { transparent: true, depthWrite: false }),
+    fire: pool(110, fireTex, flame),
+    nextSmoke: 0, nextFire: 0,
+  };
+}
+// Beim Drücken: die Rüge in der eingestellten Sprache, und der Startlärm, live mit Web Audio erzeugt —
+// tiefes Grollen aus braunem Rauschen, darüber das Knattern der Triebwerke; er schwillt mit der Zündung an
+// und verliert sich, während die Rakete davonfliegt
+function scold() {
+  if (!canSpeak) return;
+  stopReading();
+  const u = new SpeechSynthesisUtterance(tr('Ich habe dir doch gesagt, du sollst nicht drücken!'));
+  u.lang = SPEECH_LANG[window.LANG];
+  const voice = bestVoice();
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+let launchCtx = null;
+function launchNoise() {
+  const ctx = launchCtx ??= new AudioContext({ latencyHint: 'playback' });
+  ctx.resume();
+  const rate = ctx.sampleRate, len = rate * 4;
+  const rumble = ctx.createBuffer(1, len, rate), crackle = ctx.createBuffer(1, len, rate);
+  const low = rumble.getChannelData(0), high = crackle.getChannelData(0);
+  let brown = 0, pop = 0;
+  for (let i = 0; i < len; i++) {
+    brown = (brown + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    low[i] = brown * 3.5;
+    if (Math.random() < 90 / rate) pop = 0.4 + Math.random() * 0.6; // etwa 90 Knaller je Sekunde
+    pop *= 0.992;
+    high[i] = pop * (Math.random() * 2 - 1);
+  }
+  const t0 = ctx.currentTime, on = t0 + IGNITION, full = t0 + LIFTOFF + 0.5, far = t0 + LIFTOFF + 8, end = t0 + LIFTOFF + 22;
+  const out = ctx.createDynamicsCompressor();
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0, t0);
+  master.gain.setValueAtTime(0, on);
+  master.gain.linearRampToValueAtTime(0.45, on + 0.3); // Zündschlag
+  master.gain.linearRampToValueAtTime(1, full);
+  master.gain.setValueAtTime(1, far);
+  master.gain.exponentialRampToValueAtTime(0.001, end);
+  master.connect(out).connect(ctx.destination);
+  for (const [buffer, type, freq, gain] of [[rumble, 'lowpass', 420, 1.3], [rumble, 'bandpass', 900, 0.9], [crackle, 'bandpass', 1800, 0.55]]) {
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buffer;
+    src.loop = true;
+    filter.type = type;
+    filter.frequency.setValueAtTime(freq, far);
+    filter.frequency.exponentialRampToValueAtTime(freq * 0.25, end); // in der Ferne dumpfer
+    g.gain.value = gain;
+    src.connect(filter).connect(g).connect(master);
+    src.start(on, Math.random() * 3);
+    src.stop(end);
+  }
+  return { ctx, out };
+}
+function startLaunch() {
+  if (launch.t >= 0) return;
+  launch.t = 0;
+  scold();
+  launch.audio = launchNoise();
+  duckMusic(true);
+  launch.follow = true;
+  launch.button.position.y = 0.06;
+  launch.plume.traverse((o) => { o.castShadow = false; });
+  const tint = weather === 'nacht' ? 0x9a7660 : weather === 'regen' ? 0x9da2a8 : 0xd6cfc4;
+  for (const p of launch.smoke) { p.life = 0; p.sprite.material.opacity = 0; p.sprite.material.color.set(tint); }
+  for (const p of launch.fire) { p.life = 0; p.sprite.material.opacity = 0; }
+}
+const _aim = new THREE.Vector3();
+function updateLaunch(dt) {
+  const L = launch;
+  if (!L || L.t < 0) return;
+  L.t += dt;
+  const t = L.t, tau = Math.max(0, t - LIFTOFF);
+  const h = 4 * tau * tau; // Höhe in echten Metern (Beschleunigung 8 m/s²)
+  L.mast.rotation.z = 0.1 * Math.min(1, t / IGNITION);
+  L.fly.position.set(0, h, -h * h * 0.00012); // nach oben und von der Villa weg
+  L.fly.rotation.x = -Math.min(0.3, h * 0.00025);
+  L.fly.visible = h < 1350;
+  const burning = t >= IGNITION && L.fly.visible;
+  L.plume.visible = burning;
+  L.fx.visible = t >= IGNITION;
+  if (burning) {
+    const power = Math.min(1, (t - IGNITION) / (LIFTOFF - IGNITION));
+    L.plume.children.forEach((c, i) => {
+      if (c === L.halo) return;
+      const f = 0.9 + Math.random() * 0.2;
+      c.scale.set(power * (0.92 + Math.random() * 0.16), power * f * (1 + Math.min(1, h / 200)), power * (0.92 + Math.random() * 0.16));
+      c.rotation.y += dt * (7 + i * 3);
+    });
+    L.halo.scale.setScalar(power * (80 + Math.random() * 18));
+    const y = h + L.exitY, z = L.fly.position.z;
+    const low = h < 60; // nahe am Boden schlägt alles seitlich aus dem Flammenkanal
+    const emit = (list, key, count, init) => {
+      for (let i = 0; i < count; i++) {
+        const p = list[L[key]++ % list.length];
+        p.age = 0;
+        init(p);
+      }
+    };
+    emit(L.fire, 'nextFire', Math.round(130 * dt) || 1, (p) => {
+      p.sprite.position.set((Math.random() - 0.5) * 2, low ? 1.5 : y - 8, z + (Math.random() - 0.5) * 2);
+      if (low) p.v.set((Math.random() - 0.5) * 10, 2 + Math.random() * 5, (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 22));
+      else p.v.set((Math.random() - 0.5) * 6, -30 - Math.random() * 30, (Math.random() - 0.5) * 6);
+      p.life = 0.5 + Math.random() * 0.6;
+      p.size = 16 + Math.random() * 16;
+    });
+    emit(L.smoke, 'nextSmoke', Math.random() < dt * 28 ? (low ? 2 : 1) : 0, (p) => {
+      const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 14;
+      p.sprite.position.set(Math.sin(a) * 4, low ? 2 : y - 30, z + Math.cos(a) * 4);
+      p.v.set(Math.sin(a) * (low ? v : 2), low ? 1 + Math.random() * 4 : 0, Math.cos(a) * (low ? v : 2));
+      p.life = 7 + Math.random() * 6;
+      p.size = 12 + Math.random() * 14;
+    });
+  }
+  for (const [list, grow, alpha] of [[L.fire, 1.6, 1], [L.smoke, 2.8, 0.9]]) {
+    for (const p of list) {
+      if (!p.life) continue;
+      p.age += dt;
+      const k = p.age / p.life;
+      if (k >= 1) { p.life = 0; p.sprite.material.opacity = 0; continue; }
+      p.sprite.position.addScaledVector(p.v, dt);
+      if (p.sprite.position.y < 1) p.sprite.position.y = 1;
+      p.v.multiplyScalar(1 - dt * (list === L.smoke ? 0.55 : 0.8));
+      p.sprite.scale.setScalar(p.size * (0.4 + grow * Math.sqrt(k)));
+      p.sprite.material.opacity = alpha * Math.min(1, p.age * 6) * (1 - k);
+    }
+  }
+  // Blick folgt der Rakete, bis der Besucher selbst schaut oder geht
+  if ((dragging && dragMoved) || move.forward || move.back || move.left || move.right || focusState.animating || !L.fly.visible) L.follow = false;
+  if (L.follow && stair.level) {
+    L.fly.getWorldPosition(_aim);
+    _aim.y += 30 / 3;
+    const dx = _aim.x - camera.position.x, dz = _aim.z - camera.position.z;
+    _rotEuler.setFromQuaternion(camera.quaternion);
+    const yaw = Math.atan2(-dx, -dz) - _rotEuler.y, pitch = Math.atan2(_aim.y - camera.position.y, Math.hypot(dx, dz));
+    const k = Math.min(1, dt * 2.5);
+    _rotEuler.y += Math.atan2(Math.sin(yaw), Math.cos(yaw)) * k;
+    _rotEuler.x += (THREE.MathUtils.clamp(pitch, -MAX_PITCH, MAX_PITCH) - _rotEuler.x) * k;
+    camera.quaternion.setFromEuler(_rotEuler);
+    camera.updateMatrixWorld();
+  }
+  if (camera.position.y > ROOF_SEEN) { outdoor.sun.shadow.needsUpdate = true; needsRender = true; }
+  if (t > LAUNCH_END) { // neue Rakete auf dem Starttisch
+    L.t = -1;
+    L.fly.position.set(0, 0, 0);
+    L.fly.rotation.x = 0;
+    L.fly.visible = true;
+    L.mast.rotation.z = 0;
+    L.plume.visible = L.fx.visible = false;
+    L.button.position.y = 0.09;
+    duckMusic(false);
+    outdoor.sun.shadow.needsUpdate = true;
+    needsRender = true;
+  }
+}
+// Klick auf das Pult: aus der Nähe drücken, von weiter weg erst hingehen
+function launchClicked(event) {
+  if (!stair.level || !launch) return false;
+  raycaster.setFromCamera(eventToNDC(event), camera);
+  if (raycaster.intersectObjects([launch.proxy, ...occluders], false)[0]?.object !== launch.proxy) return false;
+  if (Math.hypot(camera.position.x - launch.stand.x, camera.position.z - launch.stand.z) > 4) travelTo(launch.stand.clone());
+  else startLaunch();
+  return true;
+}
+
 // Ein einziger Klick erledigt alles: Bild = Nahansicht, Boden = hingehen, daneben = zurück
 function stopStroll() {
   focusState.animating = false;
@@ -6928,6 +7402,7 @@ function handleSelect(event) {
     stair.auto = stair.dir;
     return;
   }
+  if (!focusState.active && launchClicked(event)) return;
   const spot = raycastPaintingAt(event);
 
   if (spot && spot.sculpture) {
@@ -7517,6 +7992,7 @@ function animate() {
     lamp.target.updateMatrixWorld();
   }
 
+  updateLaunch(dt);
   camera.updateMatrixWorld();
   updateTurntables(dt); // stellt auch _frustum für die Palette ein
   updateWebFrame(performance.now());
