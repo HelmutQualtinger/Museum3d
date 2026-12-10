@@ -64,6 +64,8 @@ German is the source language and stays in `index.html` (titles, artist lines, `
 
 `<head>` carries Open Graph and Twitter Card tags pointing at `docs/og-image.jpg` (1200×630). Image URLs there **must stay absolute** — scrapers don't resolve relative paths. Regenerate the card by screenshotting the app with the HUD hidden and running `sips -c 784 1493 in.jpg --out crop.jpg && sips -z 630 1200 crop.jpg --out docs/og-image.jpg`. Scrapers cache aggressively; re-scrape via the platform's own debugger to see a change.
 
+**Link previews per destination**: scrapers run no JavaScript and see neither the hash nor `?lang=`, so `tools/vorschau.py` writes one small page per destination and language (`go/<id>/` German, `go/<lang>/<id>/`) with its own meta tags and image (`og/<id>.jpg`, 1200×630; `raketenstart.jpg` is the user's own picture), redirecting to `?lang=…#<id>`. These `go/` URLs are the ones to share. Rerun the script after adding or renaming a destination (its list mirrors `DESTINATIONS`). `sw.js` leaves `go/` navigations alone, or a stub would be cached as the museum page.
+
 ## Gotchas
 
 - `requestAnimationFrame` is paused entirely while the tab is backgrounded, so camera animations do not advance and any in-page wait that polls for them will hang. When testing with browser automation, step the animation by taking screenshots rather than sleeping in the page.
